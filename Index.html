@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controlo de Encomendas — Base Independente e Lista via Excel</title>
+  <style>
+    :root {
+      --navy: #1B365D;
+      --blue: #2B5B84;
+      --light: #D9E1F2;
+      --bg: #F2F4F8;
+      --card: #FFFFFF;
+      --border: #D0D7DE;
+      --text: #1F2328;
+      --muted: #57606A;
+    }
+
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--blue));
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 4px 0 0; font-size: 0.84rem; color: #E0E8F5; }
+
+    .header-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      border: none;
+      border-radius: 5px;
+      padding: 8px 13px;
+      font-weight: bold;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-green { background: #2E7D32; color: #fff; }
+    .btn-red { background: #C00000; color: #fff; padding: 5px 9px; }
+    .btn-light { background: #EEF2F6; color: var(--navy); }
+    .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+
+    /* Abas */
+    .tabs {
+      background: #fff;
+      border-bottom: 2px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 0;
+      padding: 12px 18px;
+      font-size: 0.92rem;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab-btn.active {
+      color: var(--navy);
+      border-bottom-color: var(--navy);
+      font-weight: bold;
+    }
+
+    .container { max-width: 1420px; margin: 20px auto; padding: 0 20px 40px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Secções */
+    .sec-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .sec-title {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      color: var(--navy);
+      border-bottom: 2px solid var(--light);
+      padding-bottom: 6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 18px;
+    }
+
+    /* Barra de Filtros */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .filter-bar label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: var(--muted);
+      gap: 4px;
+    }
+    .filter-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .filter-summary {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 5px;
+      padding: 12px;
+    }
+    .kpi small { font-size: 0.72rem; font-weight: bold; color: var(--muted); text-transform: uppercase; }
+    .kpi strong { display: block; font-size: 1.45rem; color: var(--navy); margin-top: 4px; }
+
+    /* Tabelas e Campos */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      background: var(--navy);
+      color: #fff;
+      padding: 8px;
+      border: 1px solid #c5cdd5;
+      text-align: center;
+      white-space: nowrap;
+    }
+    td { padding: 6px 8px; border: 1px solid var(--border); }
+    tfoot td { background: var(--light); font-weight: bold; border-top: 2px solid var(--navy); }
+    .dir { text-align: right; }
+    .centro { text-align: center; }
+
+    input, select, textarea {
+      padding: 6px 8px;
+      border: 1px solid #b6c2cf;
+      border-radius: 4px;
+      background: #FFFDF5;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+    textarea { width: 100%; min-height: 85px; font-family: monospace; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue); background: #fff; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: end;
+    }
+    .form-grid label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: var(--muted);
+      gap: 3px;
+    }
+
+    .st-Pendente { background: #FFF2CC !important; color: #806000; font-weight: bold; }
+    .st-Carregada { background: #E2EFDA !important; color: #375623; font-weight: bold; }
+    .status-pill { font-size: 0.78rem; background: #E2EFDA; color: #375623; padding: 5px 10px; border-radius: 4px; font-weight: bold; }
+
+    /* Regras de Impressão */
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+        font-size: 11pt;
+      }
+      header .header-btns,
+      .tabs,
+      .no-print {
+        display: none !important;
+      }
+      header {
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 2px solid #000;
+        padding: 10px 0;
+      }
+      header p {
+        color: #333 !important;
+      }
+      .container {
+        max-width: 100%;
+        margin: 8px 0 0;
+        padding: 0;
+      }
+      .sec-card,
+      .kpi {
+        box-shadow: none;
+        border: 1px solid #999;
+        break-inside: avoid;
+      }
+      .table-wrap {
+        overflow: visible;
+      }
+      th {
+        background: #e6ecf5 !important;
+        color: #000 !important;
+        border: 1px solid #666;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      td, tfoot td {
+        border: 1px solid #888;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SISTEMA DE CONTROLO DE ENCOMENDAS</h1>
+    <p>Base independente • Importação de códigos via Excel/CSV • Estado por encomenda • Até 20 produtos</p>
+  </div>
+  <div class="header-btns">
+    <span class="status-pill" id="estado-mem">Base independente ativa</span>
+    <button type="button" class="btn-light" onclick="imprimirRelatorio()">🖨️ Imprimir</button>
+    <button type="button" class="btn-green" onclick="exportarCSV()">⬇ Exportar Encomendas (Excel/CSV)</button>
+    <button type="button" class="btn-ghost" onclick="exportarBaseJSON()">💾 Guardar Base (.json)</button>
+    <button type="button" class="btn-ghost" onclick="document.getElementById('inp-base-json').click()">📂 Carregar Base (.json)</button>
+    <input type="file" id="inp-base-json" accept=".json" style="display:none" onchange="importarBaseJSON(event)" />
+    <button type="button" class="btn-ghost" onclick="reporExemplos()">Repor Exemplos</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="abrirAba('relatorio', this)">1. Relatório &amp; Indicadores</button>
+  <button class="tab-btn" onclick="abrirAba('encomendas', this)">2. Encomendas (Até 20 Produtos)</button>
+  <button class="tab-btn" onclick="abrirAba('cadastros', this)">3. Cadastros &amp; Importar Códigos Excel</button>
+</div>
+
+<div class="container">
+
+  <!-- ==================== ABA 1: RELATÓRIO E INDICADORES ==================== -->
+  <div id="aba-relatorio" class="tab-panel active">
+    <div class="sec-card no-print">
+      <h2 class="sec-title">Filtros de Consulta (Datas, Estado, Cliente, Produto, Vendedor e Quantidade)</h2>
+      <div class="filter-bar">
+        <label>
+          Data Inicial (Pedido)
+          <input type="date" id="flt-dt-ini" onchange="renderRelatorio()" />
+        </label>
+        <label>
+          Data Final (Pedido)
+          <input type="date" id="flt-dt-fim" onchange="renderRelatorio()" />
+        </label>
+        <label>
+          Estado da Encomenda
+          <select id="flt-estado" onchange="renderRelatorio()">
+            <option value="">Todos os Estados</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Carregada">Carregada</option>
+          </select>
+        </label>
+        <label>
+          Filtrar por Cliente
+          <select id="flt-cliente" onchange="renderRelatorio()">
+            <option value="">Todos os Clientes</option>
+          </select>
+        </label>
+        <label>
+          Filtrar por Produto (Código ou Nome)
+          <input type="text" id="flt-prod" placeholder="Ex: PRD-01 ou Cimento..." oninput="renderRelatorio()" />
+        </label>
+        <label>
+          Filtrar por Vendedor
+          <select id="flt-vend" onchange="renderRelatorio()">
+            <option value="">Todos os Vendedores</option>
+          </select>
+        </label>
+        <label>
+          Filtro por Quantidade
+          <select id="flt-qtd-modo" onchange="renderRelatorio()">
+            <option value="todos">Todos os produtos</option>
+            <option value="pendente_gt0">Qtd. Pendente &gt; 0</option>
+            <option value="total_gt0">Qtd. Total &gt; 0</option>
+            <option value="min_pendente">Qtd. Pendente &ge; Mínimo</option>
+          </select>
+        </label>
+        <label>
+          Quantidade Mínima (Pendente)
+          <input type="number" id="flt-qtd-min" min="0" step="any" value="0" oninput="renderRelatorio()" />
+        </label>
+        <div class="filter-actions">
+          <button type="button" class="btn-green" onclick="exportarRelatorioFiltradoCSV()">⬇ Exportar Relatório Filtrado (CSV)</button>
+          <button type="button" class="btn-light" onclick="limparFiltros()">Limpar Filtros</button>
+        </div>
+      </div>
+      <div class="filter-summary" id="resumo-filtros"></div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="sec-card">
+      <h2 class="sec-title">Secção 1A — Relatório de Quantidades por Produto</h2>
+      <div class="table-wrap">
+        <table id="tab-rel-prod">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Produto</th>
+              <th>Enc. Pendentes</th>
+              <th>Qtd. Pendente</th>
+              <th>Qtd. Carregada</th>
+              <th>Qtd. Total</th>
+              <th>% Carregado</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec-card">
+      <h2 class="sec-title">Secção 1B — Matriz de Quantidade Pendente: Produto × Vendedor</h2>
+      <div class="table-wrap">
+        <table id="tab-matriz">
+          <thead></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec-card">
+      <h2 class="sec-title">Secção 1C — Desempenho e Carteira por Vendedor</h2>
+      <div class="table-wrap">
+        <table id="tab-rel-vend">
+          <thead>
+            <tr>
+              <th>Vendedor</th>
+              <th>Enc. Pendentes</th>
+              <th>Enc. Carregadas</th>
+              <th>Qtd. Pendente</th>
+              <th>Qtd. Carregada</th>
+              <th>% Concluído</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ABA 2: ENCOMENDAS ==================== -->
+  <div id="aba-encomendas" class="tab-panel">
+    <div class="sec-card">
+      <h2 class="sec-title" id="sec-form-titulo">Secção 2A — Registar / Editar Encomenda (Estado Único da Encomenda • Até 20 Produtos)</h2>
+      <div class="form-grid">
+        <label>Nº Encomenda <input type="text" id="f-num" /></label>
+        <label>Data Pedido <input type="date" id="f-data" /></label>
+        <label>Cliente <input type="text" id="f-cliente" placeholder="Nome do cliente" /></label>
+        <label>Vendedor <select id="f-vend"></select></label>
+        <label>Data Prevista <input type="date" id="f-prev" /></label>
+        <label>Estado da Encomenda
+          <select id="f-estado" class="st-Pendente" onchange="estilizarSelectEstado(this)">
+            <option value="Pendente">Pendente</option>
+            <option value="Carregada">Carregada</option>
+          </select>
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <strong id="lbl-cont-itens">Produtos na encomenda: 1 / 20</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-light" onclick="addItemForm()">+ Adicionar Produto (máx. 20)</button>
+          <button type="button" class="btn-primary" onclick="gravarEncomenda()">Gravar Encomenda</button>
+          <button type="button" class="btn-light" onclick="limparForm()">Limpar / Nova</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="tab-itens-form">
+          <thead>
+            <tr>
+              <th style="width:45px">#</th>
+              <th>Código - Produto</th>
+              <th style="width:160px">Quantidade</th>
+              <th style="width:80px">Remover</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec-card">
+      <h2 class="sec-title">Secção 2B — Encomendas Registadas (Filtrar e Alterar Estado Pendente / Carregada)</h2>
+      <div class="filter-bar no-print" style="margin-bottom:12px;">
+        <label>
+          Pesquisar Nº Encomenda / Cliente
+          <input type="text" id="enc-flt-busca" placeholder="Ex: ENC-1001 ou Horizonte..." oninput="renderListaEncomendas()" />
+        </label>
+        <label>
+          Data Inicial (Pedido)
+          <input type="date" id="enc-flt-dt-ini" onchange="renderListaEncomendas()" />
+        </label>
+        <label>
+          Data Final (Pedido)
+          <input type="date" id="enc-flt-dt-fim" onchange="renderListaEncomendas()" />
+        </label>
+        <label>
+          Estado
+          <select id="enc-flt-estado" onchange="renderListaEncomendas()">
+            <option value="">Todos os Estados</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Carregada">Carregada</option>
+          </select>
+        </label>
+        <label>
+          Cliente
+          <select id="enc-flt-cliente" onchange="renderListaEncomendas()">
+            <option value="">Todos os Clientes</option>
+          </select>
+        </label>
+        <label>
+          Vendedor
+          <select id="enc-flt-vend" onchange="renderListaEncomendas()">
+            <option value="">Todos os Vendedores</option>
+          </select>
+        </label>
+        <div class="filter-actions">
+          <button type="button" class="btn-green" onclick="exportarEncomendasFiltradasCSV()">⬇ Exportar Encomendas Filtradas (CSV)</button>
+          <button type="button" class="btn-light" onclick="limparFiltrosEncomendas()">Limpar Filtros</button>
+        </div>
+      </div>
+      <div class="filter-summary" id="enc-resumo-filtros" style="margin-bottom:10px;"></div>
+      <div class="table-wrap">
+        <table id="tab-lista-enc">
+          <thead>
+            <tr>
+              <th>Nº Enc.</th>
+              <th>Data Pedido</th>
+              <th>Cliente</th>
+              <th>Vendedor</th>
+              <th>Data Prevista</th>
+              <th>Nº Produtos</th>
+              <th>Qtd. Total</th>
+              <th>Estado Encomenda</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ABA 3: CADASTROS E IMPORTAÇÃO EXCEL ==================== -->
+  <div id="aba-cadastros" class="tab-panel">
+    <div class="sec-card">
+      <h2 class="sec-title">Secção 3A — Gerar / Importar Lista de Códigos e Produtos a partir do Excel</h2>
+      <p style="font-size:0.85rem; color:#57606A; margin-top:0;">
+        Copie duas colunas do Excel (<strong>Código</strong> e <strong>Nome do Produto</strong>) e cole abaixo (separadas por Tab, ponto e vírgula <code>;</code> ou vírgula <code>,</code>), ou carregue um ficheiro <code>.csv</code> exportado do Excel.
+      </p>
+      <textarea id="txt-import-excel" placeholder="Exemplo colado diretamente do Excel:&#10;PRD-01&#9;Cimento Portland 50kg&#10;PRD-02&#9;Varão de Ferro 12mm&#10;PRD-03;Bloco de Cimento 15x20x40"></textarea>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+        <button type="button" class="btn-primary" onclick="importarTextoExcel('mesclar')">Mesclar / Atualizar Lista do Excel</button>
+        <button type="button" class="btn-light" onclick="importarTextoExcel('substituir')">Substituir Lista Completa pelo Excel</button>
+        <button type="button" class="btn-light" onclick="document.getElementById('inp-csv-prod').click()">Carregar Ficheiro CSV do Excel</button>
+        <input type="file" id="inp-csv-prod" accept=".csv,.txt" style="display:none" onchange="importarCSVProdutos(event)" />
+        <button type="button" class="btn-green" onclick="exportarModeloProdutosCSV()">⬇ Descarregar Modelo CSV p/ Excel</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="sec-card">
+        <h2 class="sec-title">Secção 3B — Produtos Editáveis (Adicionar / Alterar)</h2>
+        <div class="form-grid">
+          <label>Código <input type="text" id="p-cod" placeholder="Ex: PRD-09" /></label>
+          <label>Nome do Produto <input type="text" id="p-nome" placeholder="Ex: Telha Cerâmica" /></label>
+          <div><button type="button" class="btn-primary" onclick="addProduto()">+ Adicionar Produto</button></div>
+        </div>
+        <div class="table-wrap">
+          <table id="tab-cad-prod">
+            <thead><tr><th>Código</th><th>Produto (Editável)</th><th>Apagar</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sec-card">
+        <h2 class="sec-title">Secção 3C — Vendedores Editáveis</h2>
+        <div class="form-grid">
+          <label>Nome do Vendedor <input type="text" id="v-nome" placeholder="Novo vendedor" /></label>
+          <div><button type="button" class="btn-primary" onclick="addVendedor()">+ Adicionar Vendedor</button></div>
+        </div>
+        <div class="table-wrap">
+          <table id="tab-cad-vend">
+            <thead><tr><th>Vendedor (Editável)</th><th>Apagar</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const MAX_PRODUTOS = 20;
+  // Chave fixa independente da versão do código HTML
+  const CHAVE_BASE_INDEPENDENTE = "BASE_DADOS_ENCOMENDAS_INDEPENDENTE_V1";
+
+  const EXEMPLOS = {
+    meta: { versaoBase: "1.0", atualizadoEm: "2026-11-19" },
+    produtos: [
+      { cod: "PRD-01", nome: "Cimento Portland 50kg" },
+      { cod: "PRD-02", nome: "Varão de Ferro 12mm" },
+      { cod: "PRD-03", nome: "Bloco de Cimento 15x20x40" },
+      { cod: "PRD-04", nome: "Tinta Acrílica Branca 20L" },
+      { cod: "PRD-05", nome: "Tubo PVC 110mm (6m)" },
+      { cod: "PRD-06", nome: "Areia Lavada (m³)" },
+      { cod: "PRD-07", nome: "Brita Granítica (m³)" },
+      { cod: "PRD-08", nome: "Cerâmica 60x60 (m²)" }
+    ],
+    vendedores: ["Carlos Mendes", "Ana Silva", "João Ferreira", "Marta Costa"],
+    encomendas: [
+      {
+        num: "ENC-1001", data: "2026-11-10", cliente: "Construtora Horizonte", vendedor: "Carlos Mendes", prev: "2026-11-22", estado: "Carregada",
+        itens: [
+          { produto: "Cimento Portland 50kg", qtd: 200 },
+          { produto: "Varão de Ferro 12mm", qtd: 120 },
+          { produto: "Bloco de Cimento 15x20x40", qtd: 500 }
+        ]
+      },
+      {
+        num: "ENC-1002", data: "2026-11-12", cliente: "Obras & Engenharia Lda", vendedor: "Ana Silva", prev: "2026-11-25", estado: "Pendente",
+        itens: [
+          { produto: "Tinta Acrílica Branca 20L", qtd: 35 },
+          { produto: "Cerâmica 60x60 (m²)", qtd: 150 }
+        ]
+      },
+      {
+        num: "ENC-1003", data: "2026-11-15", cliente: "Imobiliária Atlântico", vendedor: "João Ferreira", prev: "2026-11-28", estado: "Pendente",
+        itens: [
+          { produto: "Areia Lavada (m³)", qtd: 24 },
+          { produto: "Brita Granítica (m³)", qtd: 18 }
+        ]
+      }
+    ]
+  };
+
+  let memFallback = null;
+  let ultimasLinhasRelatorioFiltrado = [];
+  let ultimasEncomendasFiltradas = [];
+
+  function normalizarBase(rawObj) {
+    const base = JSON.parse(JSON.stringify(EXEMPLOS));
+    if (!rawObj || typeof rawObj !== "object") return base;
+    if (Array.isArray(rawObj.produtos) && rawObj.produtos.length) base.produtos = rawObj.produtos;
+    if (Array.isArray(rawObj.vendedores) && rawObj.vendedores.length) base.vendedores = rawObj.vendedores;
+    if (Array.isArray(rawObj.encomendas)) base.encomendas = rawObj.encomendas;
+    return base;
+  }
+
+  function carregarDB() {
+    try {
+      const s = window.localStorage.getItem(CHAVE_BASE_INDEPENDENTE);
+      if (s) return normalizarBase(JSON.parse(s));
+    } catch (e) {}
+    return memFallback ? normalizarBase(memFallback) : JSON.parse(JSON.stringify(EXEMPLOS));
+  }
+
+  function salvarDB() {
+    db.meta = { versaoBase: "1.0", atualizadoEm: new Date().toISOString() };
+    memFallback = JSON.parse(JSON.stringify(db));
+    const el = document.getElementById("estado-mem");
+    try {
+      window.localStorage.setItem(CHAVE_BASE_INDEPENDENTE, JSON.stringify(db));
+      el.textContent = "Base guardada (independente do código)";
+    } catch (e) {
+      el.textContent = "Em memória (use Guardar Base .json)";
+    }
+  }
+
+  let db = carregarDB();
+  let editIdx = null;
+  let itensForm = [{ produto: db.produtos[0]?.nome || "", qtd: 10 }];
+
+  function abrirAba(id, btn) {
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("aba-" + id).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  const hoje = () => new Date().toISOString().split("T")[0];
+  const fNum = v => Number(v || 0).toLocaleString("pt-PT");
+  const fPct = v => ((v || 0) * 100).toFixed(1) + "%";
+
+  function descarregarCSV(linhas, nomeFicheiro) {
+    const csv = linhas.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nomeFicheiro;
+    a.click();
+  }
+
+  function passaIntervaloData(dataStr, dtIni, dtFim) {
+    const d = String(dataStr || "").trim();
+    if (dtIni && (!d || d < dtIni)) return false;
+    if (dtFim && (!d || d > dtFim)) return false;
+    return true;
+  }
+
+  function obterListaClientes() {
+    const setCli = new Set(
+      db.encomendas
+        .map(e => String(e.cliente || "").trim())
+        .filter(Boolean)
+    );
+    return Array.from(setCli).sort((a, b) => a.localeCompare(b, "pt-PT"));
+  }
+
+  function imprimirRelatorio() {
+    window.print();
+  }
+
+  function sincronizarFiltrosRelatorio() {
+    const selVend = document.getElementById("flt-vend");
+    if (selVend) {
+      const atualVend = selVend.value;
+      selVend.innerHTML = `<option value="">Todos os Vendedores</option>` +
+        db.vendedores.map(v => `<option value="${v}">${v}</option>`).join("");
+      selVend.value = db.vendedores.includes(atualVend) ? atualVend : "";
+    }
+
+    const selCli = document.getElementById("flt-cliente");
+    if (selCli) {
+      const clientes = obterListaClientes();
+      const atualCli = selCli.value;
+      selCli.innerHTML = `<option value="">Todos os Clientes</option>` +
+        clientes.map(c => `<option value="${c}">${c}</option>`).join("");
+      selCli.value = clientes.includes(atualCli) ? atualCli : "";
+    }
+  }
+
+  function limparFiltros() {
+    document.getElementById("flt-dt-ini").value = "";
+    document.getElementById("flt-dt-fim").value = "";
+    document.getElementById("flt-estado").value = "";
+    document.getElementById("flt-cliente").value = "";
+    document.getElementById("flt-prod").value = "";
+    document.getElementById("flt-vend").value = "";
+    document.getElementById("flt-qtd-modo").value = "todos";
+    document.getElementById("flt-qtd-min").value = "0";
+    renderRelatorio();
+  }
+
+  function obterFiltrosAtivos() {
+    return {
+      dtIni: document.getElementById("flt-dt-ini")?.value || "",
+      dtFim: document.getElementById("flt-dt-fim")?.value || "",
+      estado: document.getElementById("flt-estado")?.value || "",
+      cliente: document.getElementById("flt-cliente")?.value || "",
+      prodTexto: (document.getElementById("flt-prod")?.value || "").trim().toLowerCase(),
+      vendedor: document.getElementById("flt-vend")?.value || "",
+      qtdModo: document.getElementById("flt-qtd-modo")?.value || "todos",
+      qtdMin: Number(document.getElementById("flt-qtd-min")?.value || 0)
+    };
+  }
+
+  function passaFiltroQuantidade(qp, qc, qt, flt) {
+    if (flt.qtdModo === "pendente_gt0") return qp > 0;
+    if (flt.qtdModo === "total_gt0") return qt > 0;
+    if (flt.qtdModo === "min_pendente") return qp >= flt.qtdMin;
+    return true;
+  }
+
+  function estilizarSelectEstado(sel) {
+    sel.classList.remove("st-Pendente", "st-Carregada");
+    sel.classList.add("st-" + sel.value);
+  }
+
+  function limparForm() {
+    editIdx = null;
+    document.getElementById("sec-form-titulo").textContent = "Secção 2A — Registar Nova Encomenda (Estado Único da Encomenda • Até 20 Produtos)";
+    document.getElementById("f-num").value = "ENC-" + (1001 + db.encomendas.length);
+    document.getElementById("f-data").value = hoje();
+    document.getElementById("f-cliente").value = "";
+    document.getElementById("f-vend").value = db.vendedores[0] || "";
+    document.getElementById("f-prev").value = hoje();
+    const sel = document.getElementById("f-estado");
+    sel.value = "Pendente";
+    estilizarSelectEstado(sel);
+    itensForm = [{ produto: db.produtos[0]?.nome || "", qtd: 10 }];
+    renderItensForm();
+  }
+
+  function editarEncomenda(idx) {
+    editIdx = idx;
+    const e = db.encomendas[idx];
+    document.getElementById("sec-form-titulo").textContent = "Secção 2A — A Editar Encomenda: " + e.num + " (Até 20 Produtos)";
+    document.getElementById("f-num").value = e.num;
+    document.getElementById("f-data").value = e.data;
+    document.getElementById("f-cliente").value = e.cliente;
+    document.getElementById("f-vend").value = e.vendedor;
+    document.getElementById("f-prev").value = e.prev;
+    const sel = document.getElementById("f-estado");
+    sel.value = e.estado || "Pendente";
+    estilizarSelectEstado(sel);
+    itensForm = JSON.parse(JSON.stringify(e.itens || []));
+    renderItensForm();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function addItemForm() {
+    if (itensForm.length >= MAX_PRODUTOS) {
+      alert("Limite máximo de 20 produtos por encomenda.");
+      return;
+    }
+    itensForm.push({ produto: db.produtos[0]?.nome || "", qtd: 1 });
+    renderItensForm();
+  }
+
+  function remItemForm(i) {
+    if (itensForm.length <= 1) {
+      alert("A encomenda deve ter pelo menos 1 produto.");
+      return;
+    }
+    itensForm.splice(i, 1);
+    renderItensForm();
+  }
+
+  function renderItensForm() {
+    document.getElementById("lbl-cont-itens").textContent = "Produtos na encomenda: " + itensForm.length + " / " + MAX_PRODUTOS;
+    const tb = document.querySelector("#tab-itens-form tbody");
+    tb.innerHTML = itensForm.map((it, i) => {
+      const opts = db.produtos.map(p =>
+        `<option value="${p.nome}" ${it.produto === p.nome ? "selected" : ""}>${p.cod} - ${p.nome}</option>`
+      ).join("");
+      return `<tr>
+        <td class="centro"><strong>${i + 1}</strong></td>
+        <td><select style="width:100%" onchange="itensForm[${i}].produto=this.value">${opts}</select></td>
+        <td><input class="dir" style="width:100%" type="number" step="any" min="0" value="${it.qtd}" onchange="itensForm[${i}].qtd=Number(this.value)||0" /></td>
+        <td class="centro"><button type="button" class="btn-red" onclick="remItemForm(${i})">✕</button></td>
+      </tr>`;
+    }).join("");
+  }
+
+  function gravarEncomenda() {
+    const num = document.getElementById("f-num").value.trim() || ("ENC-" + (1001 + db.encomendas.length));
+    const cliente = document.getElementById("f-cliente").value.trim() || "Cliente Geral";
+    const obj = {
+      num,
+      data: document.getElementById("f-data").value || hoje(),
+      cliente,
+      vendedor: document.getElementById("f-vend").value,
+      prev: document.getElementById("f-prev").value || hoje(),
+      estado: document.getElementById("f-estado").value,
+      itens: JSON.parse(JSON.stringify(itensForm.slice(0, MAX_PRODUTOS)))
+    };
+    if (editIdx !== null) db.encomendas[editIdx] = obj;
+    else db.encomendas.unshift(obj);
+    salvarDB();
+    limparForm();
+    renderTudo();
+  }
+
+  function mudarEstadoLista(idx, novoEst) {
+    db.encomendas[idx].estado = novoEst;
+    salvarDB();
+    renderTudo();
+  }
+
+  function apagarEnc(idx) {
+    db.encomendas.splice(idx, 1);
+    salvarDB();
+    renderTudo();
+  }
+
+  function renderRelatorio() {
+    sincronizarFiltrosRelatorio();
+    const flt = obterFiltrosAtivos();
+
+    const encBaseFiltro = db.encomendas.filter(e => {
+      const est = e.estado || "Pendente";
+      if (!passaIntervaloData(e.data, flt.dtIni, flt.dtFim)) return false;
+      if (flt.estado && est !== flt.estado) return false;
+      if (flt.cliente && e.cliente !== flt.cliente) return false;
+      if (flt.vendedor && e.vendedor !== flt.vendedor) return false;
+      return true;
+    });
+
+    const totalEnc = encBaseFiltro.length;
+    const pend = encBaseFiltro.filter(e => (e.estado || "Pendente") === "Pendente");
+    const carr = encBaseFiltro.filter(e => e.estado === "Carregada");
+
+    // 1A: Por Produto
+    const linhas1A = [];
+    ultimasLinhasRelatorioFiltrado = [];
+    let tEP = 0, tQP = 0, tQC = 0;
+
+    db.produtos.forEach(p => {
+      const matchTexto = !flt.prodTexto ||
+        String(p.cod || "").toLowerCase().includes(flt.prodTexto) ||
+        String(p.nome || "").toLowerCase().includes(flt.prodTexto);
+      if (!matchTexto) return;
+
+      let ep = 0, qp = 0, qc = 0;
+      encBaseFiltro.forEach(e => {
+        const q = (e.itens || []).filter(i => i.produto === p.nome).reduce((s, i) => s + Number(i.qtd || 0), 0);
+        if (q > 0) {
+          if ((e.estado || "Pendente") === "Pendente") { ep++; qp += q; }
+          else { qc += q; }
+        }
+      });
+      const qt = qp + qc;
+      if (!passaFiltroQuantidade(qp, qc, qt, flt)) return;
+
+      tEP += ep; tQP += qp; tQC += qc;
+      const pctCarregado = qt ? qc / qt : 0;
+      ultimasLinhasRelatorioFiltrado.push({
+        cod: p.cod,
+        produto: p.nome,
+        encPendentes: ep,
+        qtdPendente: qp,
+        qtdCarregada: qc,
+        qtdTotal: qt,
+        pctCarregado: fPct(pctCarregado)
+      });
+
+      linhas1A.push(`<tr>
+        <td class="centro"><strong>${p.cod}</strong></td>
+        <td>${p.nome}</td>
+        <td class="dir">${fNum(ep)}</td>
+        <td class="dir"><strong>${fNum(qp)}</strong></td>
+        <td class="dir">${fNum(qc)}</td>
+        <td class="dir">${fNum(qt)}</td>
+        <td class="dir">${fPct(pctCarregado)}</td>
+      </tr>`);
+    });
+
+    const tQT = tQP + tQC;
+    const atr = pend.filter(e => e.prev && e.prev < hoje()).length;
+
+    document.getElementById("kpis").innerHTML = `
+      <div class="kpi"><small>Total Encomendas</small><strong>${fNum(totalEnc)}</strong></div>
+      <div class="kpi"><small>Enc. Pendentes</small><strong>${fNum(pend.length)}</strong></div>
+      <div class="kpi"><small>Enc. Carregadas</small><strong>${fNum(carr.length)}</strong></div>
+      <div class="kpi"><small>Qtd. Pendente (Filtro)</small><strong>${fNum(tQP)}</strong></div>
+      <div class="kpi"><small>Qtd. Carregada (Filtro)</small><strong>${fNum(tQC)}</strong></div>
+      <div class="kpi"><small>Pendentes Atrasadas</small><strong>${fNum(atr)}</strong></div>
+    `;
+
+    const intervaloTexto = (flt.dtIni || flt.dtFim)
+      ? ` • Período: ${flt.dtIni || "início"} até ${flt.dtFim || "fim"}`
+      : " • Todas as datas";
+
+    document.getElementById("resumo-filtros").textContent =
+      `A mostrar ${linhas1A.length} de ${db.produtos.length} produtos` +
+      intervaloTexto +
+      (flt.estado ? ` • Estado: ${flt.estado}` : " • Todos os estados") +
+      (flt.cliente ? ` • Cliente: ${flt.cliente}` : " • Todos os clientes") +
+      (flt.vendedor ? ` • Vendedor: ${flt.vendedor}` : " • Todos os vendedores") +
+      (flt.prodTexto ? ` • Pesquisa: "${flt.prodTexto}"` : "") +
+      (flt.qtdModo !== "todos" ? ` • Modo qtd.: ${flt.qtdModo}${flt.qtdModo === "min_pendente" ? " (" + flt.qtdMin + ")" : ""}` : "");
+
+    document.querySelector("#tab-rel-prod tbody").innerHTML = linhas1A.length
+      ? linhas1A.join("")
+      : `<tr><td colspan="7" class="centro">Sem produtos correspondentes aos filtros selecionados.</td></tr>`;
+
+    document.querySelector("#tab-rel-prod tfoot").innerHTML = `<tr>
+      <td colspan="2">TOTAL GERAL</td><td class="dir">${fNum(tEP)}</td><td class="dir">${fNum(tQP)}</td>
+      <td class="dir">${fNum(tQC)}</td><td class="dir">${fNum(tQT)}</td><td class="dir">${fPct(tQT ? tQC / tQT : 0)}</td>
+    </tr>`;
+
+    // 1B: Matriz Produto x Vendedor (Qtd Pendente)
+    const vendedoresVisiveis = flt.vendedor ? [flt.vendedor] : db.vendedores;
+    const encMatrizBase = db.encomendas.filter(e => {
+      if (!passaIntervaloData(e.data, flt.dtIni, flt.dtFim)) return false;
+      if (flt.cliente && e.cliente !== flt.cliente) return false;
+      if (flt.estado && flt.estado !== "Pendente") return false;
+      return true;
+    });
+
+    document.querySelector("#tab-matriz thead").innerHTML = `<tr>
+      <th>Produto \\ Vendedor</th>
+      ${vendedoresVisiveis.map(v => `<th>${v}</th>`).join("")}
+      <th>Total Pendente</th>
+    </tr>`;
+
+    const colsTot = new Array(vendedoresVisiveis.length).fill(0);
+    let matTot = 0;
+    const linhas1B = [];
+
+    db.produtos.forEach(p => {
+      const matchTexto = !flt.prodTexto ||
+        String(p.cod || "").toLowerCase().includes(flt.prodTexto) ||
+        String(p.nome || "").toLowerCase().includes(flt.prodTexto);
+      if (!matchTexto) return;
+
+      const valoresCols = vendedoresVisiveis.map(v =>
+        encMatrizBase
+          .filter(e => e.vendedor === v && (e.estado || "Pendente") === "Pendente")
+          .reduce((s, e) => s + (e.itens || []).filter(i => i.produto === p.nome).reduce((a, i) => a + Number(i.qtd || 0), 0), 0)
+      );
+      const rTot = valoresCols.reduce((a, b) => a + b, 0);
+
+      const qtdCarregadaProd = encBaseFiltro
+        .filter(e => e.estado === "Carregada")
+        .reduce((s, e) => s + (e.itens || []).filter(i => i.produto === p.nome).reduce((a, i) => a + Number(i.qtd || 0), 0), 0);
+
+      if (!passaFiltroQuantidade(rTot, qtdCarregadaProd, rTot + qtdCarregadaProd, flt)) return;
+
+      valoresCols.forEach((q, idx) => { colsTot[idx] += q; });
+      matTot += rTot;
+
+      const tds = valoresCols.map(q => `<td class="dir">${q ? fNum(q) : "-"}</td>`).join("");
+      linhas1B.push(`<tr><td>${p.cod} - ${p.nome}</td>${tds}<td class="dir"><strong>${fNum(rTot)}</strong></td></tr>`);
+    });
+
+    document.querySelector("#tab-matriz tbody").innerHTML = linhas1B.length
+      ? linhas1B.join("")
+      : `<tr><td colspan="${vendedoresVisiveis.length + 2}" class="centro">Sem dados para os filtros atuais.</td></tr>`;
+
+    document.querySelector("#tab-matriz tfoot").innerHTML = `<tr>
+      <td>TOTAL PENDENTE</td>
+      ${colsTot.map(c => `<td class="dir">${fNum(c)}</td>`).join("")}
+      <td class="dir">${fNum(matTot)}</td>
+    </tr>`;
+
+    // 1C: Por Vendedor
+    let vEP = 0, vEC = 0, vQP = 0, vQC = 0;
+    document.querySelector("#tab-rel-vend tbody").innerHTML = vendedoresVisiveis.map(v => {
+      const lista = encBaseFiltro.filter(e => e.vendedor === v);
+      const ep = lista.filter(e => (e.estado || "Pendente") === "Pendente").length;
+      const ec = lista.filter(e => e.estado === "Carregada").length;
+      const qp = lista.filter(e => (e.estado || "Pendente") === "Pendente").reduce((s, e) => s + (e.itens || []).reduce((a, i) => a + Number(i.qtd || 0), 0), 0);
+      const qc = lista.filter(e => e.estado === "Carregada").reduce((s, e) => s + (e.itens || []).reduce((a, i) => a + Number(i.qtd || 0), 0), 0);
+      vEP += ep; vEC += ec; vQP += qp; vQC += qc;
+      return `<tr>
+        <td>${v}</td>
+        <td class="dir">${fNum(ep)}</td>
+        <td class="dir">${fNum(ec)}</td>
+        <td class="dir"><strong>${fNum(qp)}</strong></td>
+        <td class="dir">${fNum(qc)}</td>
+        <td class="dir">${fPct((ep + ec) ? ec / (ep + ec) : 0)}</td>
+      </tr>`;
+    }).join("");
+    document.querySelector("#tab-rel-vend tfoot").innerHTML = `<tr>
+      <td>TOTAL</td><td class="dir">${fNum(vEP)}</td><td class="dir">${fNum(vEC)}</td>
+      <td class="dir">${fNum(vQP)}</td><td class="dir">${fNum(vQC)}</td><td class="dir">${fPct((vEP + vEC) ? vEC / (vEP + vEC) : 0)}</td>
+    </tr>`;
+  }
+
+  function sincronizarFiltrosEncomendas() {
+    const selCli = document.getElementById("enc-flt-cliente");
+    if (selCli) {
+      const clientes = obterListaClientes();
+      const atualCli = selCli.value;
+      selCli.innerHTML = `<option value="">Todos os Clientes</option>` +
+        clientes.map(c => `<option value="${c}">${c}</option>`).join("");
+      selCli.value = clientes.includes(atualCli) ? atualCli : "";
+    }
+
+    const selVend = document.getElementById("enc-flt-vend");
+    if (selVend) {
+      const atualVend = selVend.value;
+      selVend.innerHTML = `<option value="">Todos os Vendedores</option>` +
+        db.vendedores.map(v => `<option value="${v}">${v}</option>`).join("");
+      selVend.value = db.vendedores.includes(atualVend) ? atualVend : "";
+    }
+  }
+
+  function limparFiltrosEncomendas() {
+    document.getElementById("enc-flt-busca").value = "";
+    document.getElementById("enc-flt-dt-ini").value = "";
+    document.getElementById("enc-flt-dt-fim").value = "";
+    document.getElementById("enc-flt-estado").value = "";
+    document.getElementById("enc-flt-cliente").value = "";
+    document.getElementById("enc-flt-vend").value = "";
+    renderListaEncomendas();
+  }
+
+  function renderListaEncomendas() {
+    document.getElementById("f-vend").innerHTML = db.vendedores.map(v => `<option value="${v}">${v}</option>`).join("");
+    sincronizarFiltrosEncomendas();
+
+    const busca = (document.getElementById("enc-flt-busca")?.value || "").trim().toLowerCase();
+    const dtIni = document.getElementById("enc-flt-dt-ini")?.value || "";
+    const dtFim = document.getElementById("enc-flt-dt-fim")?.value || "";
+    const estadoFlt = document.getElementById("enc-flt-estado")?.value || "";
+    const clienteFlt = document.getElementById("enc-flt-cliente")?.value || "";
+    const vendFlt = document.getElementById("enc-flt-vend")?.value || "";
+
+    const linhas = [];
+    ultimasEncomendasFiltradas = [];
+    db.encomendas.forEach((e, idx) => {
+      const st = e.estado || "Pendente";
+      if (!passaIntervaloData(e.data, dtIni, dtFim)) return;
+      if (estadoFlt && st !== estadoFlt) return;
+      if (clienteFlt && e.cliente !== clienteFlt) return;
+      if (vendFlt && e.vendedor !== vendFlt) return;
+      if (busca) {
+        const alvo = `${e.num || ""} ${e.cliente || ""} ${e.vendedor || ""}`.toLowerCase();
+        if (!alvo.includes(busca)) return;
+      }
+
+      ultimasEncomendasFiltradas.push(e);
+      const qtdT = (e.itens || []).reduce((s, i) => s + Number(i.qtd || 0), 0);
+      linhas.push(`<tr>
+        <td class="centro"><strong>${e.num}</strong></td>
+        <td class="centro">${e.data}</td>
+        <td>${e.cliente}</td>
+        <td>${e.vendedor}</td>
+        <td class="centro">${e.prev}</td>
+        <td class="centro">${(e.itens || []).length} / ${MAX_PRODUTOS}</td>
+        <td class="dir"><strong>${fNum(qtdT)}</strong></td>
+        <td class="centro">
+          <select class="st-${st}" onchange="mudarEstadoLista(${idx}, this.value)">
+            <option value="Pendente" ${st === "Pendente" ? "selected" : ""}>Pendente</option>
+            <option value="Carregada" ${st === "Carregada" ? "selected" : ""}>Carregada</option>
+          </select>
+        </td>
+        <td class="centro" style="white-space:nowrap">
+          <button type="button" class="btn-primary" onclick="editarEncomenda(${idx})">Editar</button>
+          <button type="button" class="btn-red" onclick="apagarEnc(${idx})">✕</button>
+        </td>
+      </tr>`);
+    });
+
+    const resumoEl = document.getElementById("enc-resumo-filtros");
+    if (resumoEl) {
+      resumoEl.textContent = `A mostrar ${linhas.length} de ${db.encomendas.length} encomendas registadas`;
+    }
+
+    const tb = document.querySelector("#tab-lista-enc tbody");
+    tb.innerHTML = linhas.length
+      ? linhas.join("")
+      : `<tr><td colspan="9" class="centro">Nenhuma encomenda encontrada com os filtros atuais.</td></tr>`;
+  }
+
+  function renderCadastros() {
+    document.querySelector("#tab-cad-prod tbody").innerHTML = db.produtos.map((p, i) => `<tr>
+      <td class="centro"><input style="width:100%" value="${p.cod}" onchange="editarCodProd(${i},this.value)" /></td>
+      <td><input style="width:100%" value="${p.nome}" onchange="editarProd(${i},this.value)" /></td>
+      <td class="centro"><button class="btn-red" onclick="db.produtos.splice(${i},1);salvarDB();renderTudo();">✕</button></td>
+    </tr>`).join("");
+
+    document.querySelector("#tab-cad-vend tbody").innerHTML = db.vendedores.map((v, i) => `<tr>
+      <td><input style="width:100%" value="${v}" onchange="editarVend(${i},this.value)" /></td>
+      <td class="centro"><button class="btn-red" onclick="db.vendedores.splice(${i},1);salvarDB();renderTudo();">✕</button></td>
+    </tr>`).join("");
+  }
+
+  function addProduto() {
+    const cod = document.getElementById("p-cod").value.trim() || ("PRD-" + String(db.produtos.length + 1).padStart(2, "0"));
+    const nome = document.getElementById("p-nome").value.trim();
+    if (!nome) return;
+    db.produtos.push({ cod, nome });
+    document.getElementById("p-cod").value = "";
+    document.getElementById("p-nome").value = "";
+    salvarDB();
+    renderTudo();
+  }
+
+  function editarCodProd(i, novoCod) {
+    db.produtos[i].cod = novoCod.trim();
+    salvarDB();
+    renderTudo();
+  }
+
+  function editarProd(i, novo) {
+    const antigo = db.produtos[i].nome;
+    const limpo = novo.trim();
+    if (!limpo) return;
+    db.produtos[i].nome = limpo;
+    db.encomendas.forEach(e => (e.itens || []).forEach(it => { if (it.produto === antigo) it.produto = limpo; }));
+    salvarDB();
+    renderTudo();
+  }
+
+  function addVendedor() {
+    const nome = document.getElementById("v-nome").value.trim();
+    if (!nome) return;
+    db.vendedores.push(nome);
+    document.getElementById("v-nome").value = "";
+    salvarDB();
+    renderTudo();
+  }
+
+  function editarVend(i, novo) {
+    const antigo = db.vendedores[i];
+    const limpo = novo.trim();
+    if (!limpo) return;
+    db.vendedores[i] = limpo;
+    db.encomendas.forEach(e => { if (e.vendedor === antigo) e.vendedor = limpo; });
+    salvarDB();
+    renderTudo();
+  }
+
+  // ==================== IMPORTAR / GERAR CÓDIGOS A PARTIR DO EXCEL ====================
+  function parseListaProdutosTexto(texto) {
+    const linhas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const parsed = [];
+    linhas.forEach((linha, idx) => {
+      const partes = linha.split(/\t|;|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s => s.replace(/^"|"$/g, "").trim());
+      if (!partes[0]) return;
+      const primLower = partes[0].toLowerCase();
+      if (idx === 0 && (primLower === "codigo" || primLower === "código" || primLower === "cod")) return;
+      if (partes.length >= 2 && partes[1]) {
+        parsed.push({ cod: partes[0], nome: partes[1] });
+      } else {
+        parsed.push({ cod: "PRD-" + String(idx + 1).padStart(2, "0"), nome: partes[0] });
+      }
+    });
+    return parsed;
+  }
+
+  function aplicarListaImportada(lista, modo) {
+    if (!lista.length) {
+      alert("Nenhum produto válido encontrado no conteúdo.");
+      return;
+    }
+    if (modo === "substituir") {
+      db.produtos = lista;
+    } else {
+      lista.forEach(item => {
+        const idxExist = db.produtos.findIndex(p => p.cod.toLowerCase() === item.cod.toLowerCase() || p.nome.toLowerCase() === item.nome.toLowerCase());
+        if (idxExist >= 0) db.produtos[idxExist] = item;
+        else db.produtos.push(item);
+      });
+    }
+    salvarDB();
+    renderTudo();
+    renderItensForm();
+    alert("Lista de produtos atualizada com sucesso (" + lista.length + " itens processados).");
+  }
+
+  function importarTextoExcel(modo) {
+    const txt = document.getElementById("txt-import-excel").value;
+    aplicarListaImportada(parseListaProdutosTexto(txt), modo);
+  }
+
+  function importarCSVProdutos(ev) {
+    const f = ev.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      aplicarListaImportada(parseListaProdutosTexto(e.target.result), "mesclar");
+    };
+    reader.readAsText(f);
+  }
+
+  function exportarModeloProdutosCSV() {
+    const linhas = [["Codigo", "Produto"], ...db.produtos.map(p => [p.cod, p.nome])];
+    descarregarCSV(linhas, "lista_codigos_produtos.csv");
+  }
+
+  // ==================== EXPORTAR / GUARDAR BASE INDEPENDENTE ====================
+  function exportarCSV() {
+    const linhas = [["N_Encomenda", "Data_Pedido", "Cliente", "Vendedor", "Data_Prevista", "Estado_Encomenda", "Produto", "Quantidade"]];
+    db.encomendas.forEach(e => {
+      (e.itens || []).forEach(i => {
+        linhas.push([e.num, e.data, e.cliente, e.vendedor, e.prev, e.estado || "Pendente", i.produto, i.qtd]);
+      });
+    });
+    descarregarCSV(linhas, "encomendas_relatorio.csv");
+  }
+
+  function exportarRelatorioFiltradoCSV() {
+    if (!ultimasLinhasRelatorioFiltrado.length) {
+      alert("Não existem linhas no relatório filtrado para exportar.");
+      return;
+    }
+    const linhas = [
+      ["Codigo", "Produto", "Enc_Pendentes", "Qtd_Pendente", "Qtd_Carregada", "Qtd_Total", "Pct_Carregado"],
+      ...ultimasLinhasRelatorioFiltrado.map(r => [
+        r.cod, r.produto, r.encPendentes, r.qtdPendente, r.qtdCarregada, r.qtdTotal, r.pctCarregado
+      ])
+    ];
+    descarregarCSV(linhas, "relatorio_filtrado_produtos.csv");
+  }
+
+  function exportarEncomendasFiltradasCSV() {
+    if (!ultimasEncomendasFiltradas.length) {
+      alert("Não existem encomendas filtradas para exportar.");
+      return;
+    }
+    const linhas = [["N_Encomenda", "Data_Pedido", "Cliente", "Vendedor", "Data_Prevista", "Estado_Encomenda", "Produto", "Quantidade"]];
+    ultimasEncomendasFiltradas.forEach(e => {
+      (e.itens || []).forEach(i => {
+        linhas.push([e.num, e.data, e.cliente, e.vendedor, e.prev, e.estado || "Pendente", i.produto, i.qtd]);
+      });
+    });
+    descarregarCSV(linhas, "encomendas_filtradas.csv");
+  }
+
+  function exportarBaseJSON() {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "base_dados_encomendas.json";
+    a.click();
+  }
+
+  function importarBaseJSON(ev) {
+    const f = ev.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        db = normalizarBase(JSON.parse(e.target.result));
+        salvarDB();
+        limparForm();
+        renderTudo();
+      } catch (err) {
+        alert("Ficheiro de base (.json) inválido.");
+      }
+    };
+    reader.readAsText(f);
+  }
+
+  function reporExemplos() {
+    db = JSON.parse(JSON.stringify(EXEMPLOS));
+    salvarDB();
+    limparForm();
+    renderTudo();
+  }
+
+  function renderTudo() {
+    renderRelatorio();
+    renderListaEncomendas();
+    renderCadastros();
+  }
+
+  limparForm();
+  renderTudo();
+</script>
+</body>
+</html>
